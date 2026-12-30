@@ -2,13 +2,13 @@
 
 The four plb2 tasks in [Zane](https://github.com/zane-lang/zane), ported from
 the C versions with the same algorithms and no library help beyond `core`'s
-lists and `math`'s bit operations. The manifest pins compiler **v0.80** and
+lists and `math`'s bit operations. The manifest pins compiler **v0.81** and
 `std` **v0.33**, built from source.
 
 ## Build and run
 
 Install the [Zane CLI](https://github.com/zane-lang/zane) (v0.36 or later) and
-a compiler (`zane toolchain install v0.80`), then:
+a compiler (`zane toolchain install v0.81`), then:
 
 ```sh
 make            # builds ./nqueen ./matmul ./sudoku ./bedcov, optimized
