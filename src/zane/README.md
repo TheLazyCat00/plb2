@@ -2,13 +2,13 @@
 
 The four plb2 tasks in [Zane](https://github.com/zane-lang/zane), ported from
 the C versions with the same algorithms and no library help beyond `core`'s
-lists and `math`'s bit operations. The manifest pins compiler **v0.40** and
-`std` **v0.14**, built from source.
+lists and `math`'s bit operations. The manifest pins compiler **v0.80** and
+`std` **v0.33**, built from source.
 
 ## Build and run
 
-Install the [Zane CLI](https://github.com/zane-lang/zane) and a compiler
-(`zane toolchain install v0.40`), then:
+Install the [Zane CLI](https://github.com/zane-lang/zane) (v0.36 or later) and
+a compiler (`zane toolchain install v0.80`), then:
 
 ```sh
 make            # builds ./nqueen ./matmul ./sudoku ./bedcov, optimized
@@ -28,10 +28,11 @@ Each program takes the C version's optional size argument (`./nqueen 8`).
 - Zane has no `while`. A loop that runs until a condition holds is a
   *worker* (`work`), which is how nqueen's backtracking, sudoku's solver
   loop and bedcov's tree traversal run. Inner loops that exit early are
-  counted `to` loops in a helper that `return`s.
+  counted `loop`s in a helper that `return`s.
 - Only a method's `this` may be written, so the state each algorithm mutates
   (sudoku's vectors, bedcov's arrays, buckets and stack) is gathered in one
-  struct whose methods do the work.
+  struct whose methods do the work. `work` takes only a value type as its
+  subject, so these structs are `struct`, not `#struct`.
 - C's `uint32_t` arithmetic in bedcov's `splitmix32` is done on `Int` with an
   explicit 32-bit mask.
 - `matmul` prints Zane's shortest round-trip form of the double, as the Rust

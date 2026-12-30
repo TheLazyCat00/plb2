@@ -1,7 +1,7 @@
 package bedcov;
 
-import core$;
-import math$;
+import std.core$;
+import std.math$;
 
 // A port of plb2's bedcov.c: the overlaps between two arrays of intervals,
 // found with an implicit interval tree (read the C version's comments for how
@@ -13,7 +13,7 @@ import math$;
 // splitmix32
 
 // The 32-bit state and arithmetic of C's uint32_t, kept in an `Int`.
-type Rng = #struct {
+type Rng = struct {
 	x Int;
 }
 Rng(seed Int) => init{ x = seed; }
@@ -43,12 +43,12 @@ Intv(st Int, en Int, data Int) => init{
 	data;
 }
 
-List<Intv> genIntv(this Rng, n Int, bitSt Int, bitLen Int) mut {
+List[Intv] genIntv(this Rng, n Int, bitSt Int, bitLen Int) mut {
 	maskSt Int = shiftLeft(Int(1), bitSt) - 1;
 	maskLen Int = shiftLeft(Int(1), bitLen) - 1;
-	a List<Intv> = List(Intv);
-	i Int = Int(0);
-	i!to(n - 1) {
+	a List[Intv] = List(Intv);
+	loop(Int(0), n - 1) {
+		(i);
 		st Int = bitAnd(this!next(), maskSt);
 		en Int = st + bitAnd(this!next(), maskLen);
 		a!push(Intv(st, en, i));
@@ -56,21 +56,21 @@ List<Intv> genIntv(this Rng, n Int, bitSt Int, bitLen Int) mut {
 	return a;
 }
 
-type Bedcov = #struct {
+type Bedcov = struct {
 	n Int;
-	a1 List<Intv>; // the intervals indexed
-	a2 List<Intv>; // the queries
+	a1 List[Intv]; // the intervals indexed
+	a2 List[Intv]; // the queries
 	maxLevel Int;
 	// the radix sort's buckets, from `kb` to `ke`
-	kb List<Int>;
-	ke List<Int>;
+	kb List[Int];
+	ke List[Int];
 	// the overlaps of one query, the first `nb` of `b`
-	b List<Intv>;
+	b List[Intv];
 	nb Int;
 	// the stack of the tree traversal, `t` cells high
-	sx List<Int>; // node
-	sk List<Int>; // level
-	sw List<Int>; // 0 if the left child hasn't been processed
+	sx List[Int]; // node
+	sk List[Int]; // level
+	sw List[Int]; // 0 if the left child hasn't been processed
 	t Int;
 	qst Int;
 	qen Int;
@@ -78,8 +78,8 @@ type Bedcov = #struct {
 
 Bedcov(n Int) {
 	rng Rng = Rng(Int(11));
-	a1 List<Intv> = rng!genIntv(n, Int(28), Int(14));
-	a2 List<Intv> = rng!genIntv(n, Int(28), Int(14));
+	a1 List[Intv] = rng!genIntv(n, Int(28), Int(14));
+	a2 List[Intv] = rng!genIntv(n, Int(28), Int(14));
 	return init{
 		n;
 		a1;
@@ -106,8 +106,7 @@ Int bucket(key Int, s Int, m Int) => bitAnd(shiftRight(key, s), m);
 Unit insertOne(this Bedcov, beg Int, i Int) mut {
 	tmp Intv = this.a1[i + 1];
 	j Int = i;
-	step Int = Int(1);
-	step!to(i - beg) {
+	loop(i - beg) {
 		if(~(tmp.st < this.a1[j].st)) {
 			this.a1[j + 1] = tmp;
 			return Unit();
@@ -120,8 +119,8 @@ Unit insertOne(this Bedcov, beg Int, i Int) mut {
 }
 
 Unit insertSort(this Bedcov, beg Int, end Int) mut {
-	i Int = beg + 1;
-	i!to(end - 1) {
+	loop(beg + 1, end - 1) {
+		(i);
 		if(this.a1[i + 1].st < this.a1[i].st) {
 			this!insertOne(beg, i);
 		}
@@ -134,8 +133,7 @@ Unit insertSort(this Bedcov, beg Int, end Int) mut {
 Unit cycle(this Bedcov, k Int, l Int, s Int, m Int, count Int) mut {
 	tmp Intv = this.a1[this.kb[k + 1] + 1];
 	to Int = l;
-	step Int = Int(1);
-	step!to(count) {
+	loop(count) {
 		swap Intv = tmp;
 		at Int = this.kb[to + 1];
 		tmp = this.a1[at + 1];
@@ -156,8 +154,7 @@ Unit cycle(this Bedcov, k Int, l Int, s Int, m Int, count Int) mut {
 /// moves to the next bucket, so `count + size` passes finish.
 Unit permute(this Bedcov, size Int, s Int, m Int, count Int) mut {
 	k Int = Int(0);
-	step Int = Int(0);
-	step!to(count + size) {
+	loop(Int(0), count + size) {
 		if(k == size) {
 			return Unit();
 		}
@@ -180,25 +177,25 @@ Unit permute(this Bedcov, size Int, s Int, m Int, count Int) mut {
 Unit rsSort(this Bedcov, beg Int, end Int, nBits Int, s Int) mut {
 	size Int = shiftLeft(Int(1), nBits);
 	m Int = size - 1;
-	k Int = Int(1);
-	k!to(size) {
+	loop(size) {
+		(k);
 		this.kb[k] = beg;
 		this.ke[k] = beg;
 	}
-	i Int = beg;
-	i!to(end - 1) {
+	loop(beg, end - 1) {
+		(i);
 		at Int = bucket(this.a1[i + 1].st, s, m) + 1;
 		this.ke[at] = this.ke[at] + 1;
 	}
-	k = Int(2);
-	k!to(size) {
+	loop(Int(2), size) {
+		(k);
 		this.ke[k] = this.ke[k] + this.ke[k - 1] - beg;
 		this.kb[k] = this.ke[k - 1];
 	}
 	this!permute(size, s, m, end - beg);
 	this.kb[1] = beg;
-	k = Int(2);
-	k!to(size) {
+	loop(Int(2), size) {
+		(k);
 		this.kb[k] = this.ke[k - 1];
 	}
 	if(s ~= 0) {
@@ -206,10 +203,10 @@ Unit rsSort(this Bedcov, beg Int, end Int, nBits Int, s Int) mut {
 		if(s > nBits) {
 			next = s - nBits;
 		}
-		starts List<Int> = this.kb;
-		ends List<Int> = this.ke;
-		k = Int(1);
-		k!to(size) {
+		starts List[Int] = this.kb;
+		ends List[Int] = this.ke;
+		loop(size) {
+			(k);
 			count Int = ends[k] - starts[k];
 			deep Bool = if(count > 64) {
 				this!rsSort(starts[k], ends[k], nBits, next);
@@ -243,21 +240,21 @@ Unit index(this Bedcov) mut {
 	this!radixSort();
 	lastI Int = Int(0); // the rightmost node in the tree
 	last Int = Int(0); // the max value at node lastI
-	i Int = Int(0);
-	i!to((n - 1) / 2) { // leaves (i.e. at level 0)
+	loop(Int(0), (n - 1) / 2) { // leaves (i.e. at level 0)
+		(i);
 		at Int = 2 * i;
 		lastI = at;
 		this.a1[at + 1].max = this.a1[at + 1].en;
 		last = this.a1[at + 1].max;
 	}
 	levels Int = 63 - leadingZeros(n); // the largest k with 2^k <= n
-	k Int = Int(1);
-	k!to(levels) { // process internal nodes in the bottom-up order
+	loop(levels) { // process internal nodes in the bottom-up order
+		(k);
 		x Int = shiftLeft(Int(1), k - 1);
 		i0 Int = shiftLeft(x, Int(1)) - 1; // the first node
 		step Int = shiftLeft(x, Int(2));
-		j Int = Int(0);
-		j!to((n - i0 + step - 1) / step - 1) { // traverse all nodes at level k
+		loop(Int(0), (n - i0 + step - 1) / step - 1) { // traverse all nodes at level k
+			(j);
 			at Int = i0 + j * step;
 			el Int = this.a1[at - x + 1].max; // max value of the left child
 			er Int = last; // of the right child
@@ -306,8 +303,8 @@ Unit pushCell(this Bedcov, x Int, k Int, w Int) mut {
 /// Appends every node from `i0` before `i1` that overlaps the query, until
 /// one starts at or after its end.
 Unit scan(this Bedcov, i0 Int, i1 Int) mut {
-	i Int = i0;
-	i!to(i1 - 1) {
+	loop(i0, i1 - 1) {
+		(i);
 		if(~(this.a1[i + 1].st < this.qen)) {
 			return Unit();
 		}
@@ -374,8 +371,8 @@ Unit overlap(this Bedcov, st Int, en Int) mut {
 Int coverage(this Bedcov) mut {
 	total Int = Int(0);
 	n Int = this.n;
-	j Int = Int(1);
-	j!to(n) {
+	loop(n) {
+		(j);
 		st0 Int = this.a2[j].st;
 		en0 Int = this.a2[j].en;
 		this!overlap(st0, en0);
@@ -383,8 +380,8 @@ Int coverage(this Bedcov) mut {
 			covSt Int = max(this.b[1].st, st0);
 			covEn Int = min(this.b[1].en, en0);
 			cov Int = Int(0);
-			i Int = Int(2);
-			i!to(this.nb) {
+			loop(Int(2), this.nb) {
+				(i);
 				st1 Int = max(this.b[i].st, st0);
 				en1 Int = min(this.b[i].en, en0);
 				apart Bool = if(st1 > covEn) {
@@ -405,10 +402,8 @@ Int coverage(this Bedcov) mut {
 
 // main function
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	args List<String> = runtime:arguments();
+Unit main(console Console, arguments Arguments) {
+	args List[String] = arguments:arguments();
 	n Int = Int(1000000);
 	if(args:size() > 0) {
 		n = args[Int(1)]:parseInt() ?? Int(1000000);

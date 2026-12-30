@@ -1,21 +1,21 @@
 package nqueen;
 
-import core$;
-import math$;
+import std.core$;
+import std.math$;
 
 // The search state of nq_solve in plb2's C version. Row `k` (counted from 1)
 // holds the column chosen there, `a[k]` (-1 for none yet), and the columns
 // attacked from the rows above it along the left diagonal, the column and the
 // right diagonal, as bit masks `l[k]`, `c[k]` and `r[k]`.
-type Solver = #struct {
+type Solver = struct {
 	n Int;
 	y0 Int;
 	k Int;
 	m Int;
-	a List<Int>;
-	l List<Int>;
-	c List<Int>;
-	r List<Int>;
+	a List[Int];
+	l List[Int];
+	c List[Int];
+	r List[Int];
 }
 
 Solver(n Int) => init{
@@ -31,8 +31,8 @@ Solver(n Int) => init{
 
 /// The first column from `from` that `y` leaves free, or `n` when none is.
 Int firstFree(y Int, from Int, n Int) {
-	i Int = from;
-	i!to(n - 1) {
+	loop(from, n - 1) {
+		(i);
 		if(bitAnd(y, shiftLeft(Int(1), i)) == 0) {
 			return i;
 		}
@@ -69,10 +69,8 @@ Int solve(n Int) {
 	return s.m;
 }
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	args List<String> = runtime:arguments();
+Unit main(console Console, arguments Arguments) {
+	args List[String] = arguments:arguments();
 	n Int = Int(15);
 	if(args:size() > 0) {
 		n = args[Int(1)]:parseInt() ?? Int(15);

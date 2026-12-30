@@ -1,7 +1,7 @@
 package sudoku;
 
-import core$;
-import math$;
+import std.core$;
+import std.math$;
 
 // A port of plb2's sudoku.c, the kudoku algorithm. Read its comments for how
 // a Sudoku becomes an exact cover over 324 constraints and 729 choices.
@@ -10,32 +10,32 @@ import math$;
 // and the two dimensional arrays of the sparse matrix are flattened:
 // `r[c][i]` is `auxR[c * 9 + i + 1]` and `c[r][j]` is `auxC[r * 4 + j + 1]`.
 // All other numbers keep their C values, counted from 0.
-type Solver = #struct {
-	auxR List<Int>; // the 9 choices of each constraint
-	auxC List<Int>; // the 4 constraints of each choice
-	sr List<Int>; // sr[r]: how many times choice r is forbidden by others
-	sc List<Int>; // sc[c]: bits 1-7, the choices c allows; bit 8, c is used
-	cr List<Int>; // cr[i]: the choice made at step i
-	cc List<Int>; // cc[i]: the constraint chosen at step i
-	out List<U8>;
+type Solver = struct {
+	auxR List[Int]; // the 9 choices of each constraint
+	auxC List[Int]; // the 4 constraints of each choice
+	sr List[Int]; // sr[r]: how many times choice r is forbidden by others
+	sc List[Int]; // sc[c]: bits 1-7, the choices c allows; bit 8, c is used
+	cr List[Int]; // cr[i]: the choice made at step i
+	cc List[Int]; // cc[i]: the constraint chosen at step i
+	out List[U8];
 	hints Int;
 	i Int;
 	dir Int; // 1: forward; -1: backtrack
 	cand Int;
-	solutions List<String>;
+	solutions List[String];
 }
 
 /// The sparse representation of the binary matrix, as sd_genmat makes it.
 Solver() {
-	auxR List<Int> = List(Int(2916), Int(0));
-	auxC List<Int> = List(Int(2916), Int(0));
+	auxR List[Int] = List(Int(2916), Int(0));
+	auxC List[Int] = List(Int(2916), Int(0));
 	r Int = Int(0);
-	i Int = Int(0);
-	i!to(8) {
-		j Int = Int(0);
-		j!to(8) {
-			k Int = Int(0);
-			k!to(8) {
+	loop(Int(0), 8) {
+		(i);
+		loop(Int(0), 8) {
+			(j);
+			loop(Int(0), 8) {
+				(k);
 				auxC[r * 4 + 1] = 9 * i + j; // row-column constraint
 				auxC[r * 4 + 2] = (i / 3 * 3 + j / 3) * 9 + k + 81; // box-number constraint
 				auxC[r * 4 + 3] = 9 * i + k + 162; // row-number constraint
@@ -44,13 +44,13 @@ Solver() {
 			}
 		}
 	}
-	nr List<Int> = List(Int(324), Int(0));
-	r = Int(0);
-	r!to(728) {
-		c2 Int = Int(0);
-		c2!to(3) {
-			k Int = auxC[r * 4 + c2 + 1];
-			auxR[k * 9 + nr[k + 1] + 1] = r;
+	nr List[Int] = List(Int(324), Int(0));
+	loop(Int(0), 728) {
+		(row);
+		loop(Int(0), 3) {
+			(c2);
+			k Int = auxC[row * 4 + c2 + 1];
+			auxR[k * 9 + nr[k + 1] + 1] = row;
 			nr[k + 1] = nr[k + 1] + 1;
 		}
 	}
@@ -75,22 +75,22 @@ Solver() {
 Int updateFor(this Solver, r Int) mut {
 	least Int = Int(10);
 	minC Int = Int(0);
-	c2 Int = Int(0);
-	c2!to(3) {
+	loop(Int(0), 3) {
+		(c2);
 		c Int = this.auxC[r * 4 + c2 + 1];
 		this.sc[c + 1] = bitOr(this.sc[c + 1], Int(128));
 	}
-	c2 = Int(0);
-	c2!to(3) { // update # available choices
+	loop(Int(0), 3) { // update # available choices
+		(c2);
 		c Int = this.auxC[r * 4 + c2 + 1];
-		r2 Int = Int(0);
-		r2!to(8) {
+		loop(Int(0), 8) {
+			(r2);
 			rr Int = this.auxR[c * 9 + r2 + 1];
 			forbidden Int = this.sr[rr + 1];
 			this.sr[rr + 1] = forbidden + 1; // update the row status
 			if(forbidden == 0) {
-				cc2 Int = Int(0);
-				cc2!to(3) {
+				loop(Int(0), 3) {
+					(cc2);
 					cc Int = this.auxC[rr * 4 + cc2 + 1];
 					left Int = this.sc[cc + 1] - 1; // update # allowed choices
 					this.sc[cc + 1] = left;
@@ -107,16 +107,16 @@ Int updateFor(this Solver, r Int) mut {
 
 /// Reverts choice `r`.
 Unit updateRev(this Solver, r Int) mut {
-	c2 Int = Int(0);
-	c2!to(3) {
+	loop(Int(0), 3) {
+		(c2);
 		c Int = this.auxC[r * 4 + c2 + 1];
 		this.sc[c + 1] = bitAnd(this.sc[c + 1], Int(127));
 	}
-	c2 = Int(0);
-	c2!to(3) { // update # available choices
+	loop(Int(0), 3) { // update # available choices
+		(c2);
 		c Int = this.auxC[r * 4 + c2 + 1];
-		r2 Int = Int(0);
-		r2!to(8) {
+		loop(Int(0), 8) {
+			(r2);
 			rr Int = this.auxR[c * 9 + r2 + 1];
 			forbidden Int = this.sr[rr + 1] - 1;
 			this.sr[rr + 1] = forbidden; // update the row status
@@ -136,8 +136,8 @@ Unit updateRev(this Solver, r Int) mut {
 /// below `from`, and returns how many it has.
 Int chooseTop(this Solver, i Int, from Int) mut {
 	least Int = from;
-	c Int = Int(0);
-	c!to(323) {
+	loop(Int(0), 323) {
+		(c);
 		if(this.sc[c + 1] < least) {
 			least = this.sc[c + 1];
 			this.cc[i + 1] = c;
@@ -152,8 +152,8 @@ Int chooseTop(this Solver, i Int, from Int) mut {
 /// The first of constraint `c`'s choices from `from` that is not forbidden,
 /// or 9 when there is none.
 Int firstOpen(this Solver, c Int, from Int) {
-	r2 Int = from;
-	r2!to(8) {
+	loop(from, 8) {
+		(r2);
 		if(this.sr[this.auxR[c * 9 + r2 + 1] + 1] == 0) {
 			return r2;
 		}
@@ -203,8 +203,8 @@ Unit advance(this Solver) mut {
 
 /// Records the solution the steps so far make, and backtracks.
 Unit record(this Solver) mut {
-	j Int = Int(0);
-	j!to(this.i - 1) {
+	loop(Int(0), this.i - 1) {
+		(j);
 		r Int = this.auxR[this.cc[j + 1] * 9 + this.cr[j + 1] + 1];
 		this.out[r / 9 + 1] = U8.wrap(r - r / 9 * 9 + 49);
 	}
@@ -216,19 +216,19 @@ Unit record(this Solver) mut {
 
 /// Solves the Sudoku `s`, in the standard dot/number representation, and
 /// returns its solutions.
-List<String> solve(this Solver, s String) mut {
-	r Int = Int(0);
-	r!to(728) {
+List[String] solve(this Solver, s String) mut {
+	loop(Int(0), 728) {
+		(r);
 		this.sr[r + 1] = Int(0); // no row is forbidden
 	}
-	c Int = Int(0);
-	c!to(323) {
+	loop(Int(0), 323) {
+		(c);
 		this.sc[c + 1] = Int(9); // 9 allowed choices; no constraint has been used
 	}
 	this.hints = Int(0);
 	this.solutions = List(String);
-	i Int = Int(0);
-	i!to(80) {
+	loop(Int(0), 80) {
+		(i);
 		ch Int = Int(s:byteAt(i + 1));
 		if(Int(49) <= ch and ch <= 57) { // a number from 1 to 9
 			this!updateFor(i * 9 + ch - 49); // set the choice
@@ -256,8 +256,8 @@ List<String> solve(this Solver, s String) mut {
 	return this.solutions;
 }
 
-List<String> hard20() {
-	p List<String> = List(String);
+List[String] hard20() {
+	p List[String] = List(String);
 	p!push("..............3.85..1.2.......5.7.....4...1...9.......5......73..2.1........4...9");
 	p!push(".......12........3..23..4....18....5.6..7.8.......9.....85.....9...4.5..47...6...");
 	p!push(".2..5.7..4..1....68....3...2....8..3.4..2.5.....6...1...2.9.....9......57.4...9..");
@@ -281,23 +281,21 @@ List<String> hard20() {
 	return p;
 }
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	args List<String> = runtime:arguments();
+Unit main(console Console, arguments Arguments) {
+	args List[String] = arguments:arguments();
 	n Int = Int(200);
 	if(args:size() > 0) {
 		n = args[Int(1)]:parseInt() ?? Int(200);
 	}
-	puzzles List<String> = hard20();
+	puzzles List[String] = hard20();
 	solver Solver = Solver();
-	i Int = Int(1);
-	i!to(n) {
-		j Int = Int(1);
-		j!to(puzzles:size()) {
-			solutions List<String> = solver!solve(puzzles[j]);
-			k Int = Int(1);
-			k!to(solutions:size()) {
+	loop(n) {
+		(i);
+		loop(puzzles:size()) {
+			(j);
+			solutions List[String] = solver!solve(puzzles[j]);
+			loop(solutions:size()) {
+				(k);
 				console!print(solutions[k]);
 			}
 			console!print("");
