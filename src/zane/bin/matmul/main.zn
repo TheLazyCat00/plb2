@@ -1,0 +1,49 @@
+package matmul;
+
+import std.core$;
+
+/// An `n` by `n` matrix of zeros, as a list of rows.
+List[List[Float]] matAlloc(n Int) => List(n, List(n, Float(0.0)));
+
+List[List[Float]] matGen(n Int) {
+	a List[List[Float]] = matAlloc(n);
+	tmp Float = Float(1.0) / Float(n) / Float(n);
+	loop(n) {
+		(i);
+		loop(n) {
+			(j);
+			a[i][j] = tmp * Float(i - j) * Float(i + j - 2);
+		}
+	}
+	return a;
+}
+
+List[List[Float]] matMul(n Int, a List[List[Float]], b List[List[Float]]) {
+	c List[List[Float]] = matAlloc(n);
+	loop(n) {
+		(i);
+		loop(n) {
+			(k);
+			aik Float = a[i][k];
+			loop(n) {
+				(j);
+				c[i][j] = c[i][j] + aik * b[k][j];
+			}
+		}
+	}
+	return c;
+}
+
+Unit main(console Console, arguments Arguments) {
+	args List[String] = arguments:arguments();
+	n Int = Int(1500);
+	if(args:size() > 0) {
+		n = args[Int(1)]:parseInt() ?? Int(1500);
+	}
+	a List[List[Float]] = matGen(n);
+	b List[List[Float]] = matGen(n);
+	c List[List[Float]] = matMul(n, a, b);
+	mid Int = n / 2 + 1;
+	console!print(String(c[mid][mid]));
+	return Unit();
+}
